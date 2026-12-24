@@ -1,7 +1,7 @@
 from enum import IntEnum
 from typing import List, Optional
 from pydantic import BaseModel, Field
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 api = FastAPI()
 
 class Priority(IntEnum):
@@ -42,16 +42,16 @@ def get_todo(id: int):
 
 
 @api.get("/todos",response_model=List[Todo])
-def get_all_todos(first_n: int = None):    
-    if first_n :
+def get_all_todos(first_n: Optional[int] = Query(None, ge=1)):
+    if first_n is not None:
         return all_todos[:first_n]
     return all_todos
 
 
 @api.post("/todos", response_model=Todo)
 def create_todo(todo: TodoCreate):
-    new_id= max(todo.id for todo in all_todos) + 1
-    new_todo= Todo(id=new_id, **todo.dict())
+    new_id = max((t.id for t in all_todos), default=0) + 1
+    new_todo = Todo(id=new_id, **todo.model_dump())
     all_todos.append(new_todo)
     return new_todo
 
@@ -60,7 +60,9 @@ def create_todo(todo: TodoCreate):
 def update_todo(id: int, updated_fields: TodoUpdate):
     for todo in all_todos:
         if todo.id == id:
-            todo.update(updated_fields)
+            # Only the fields the client sent, so a partial update leaves the rest alone
+            for field, value in updated_fields.model_dump(exclude_unset=True, exclude_none=True).items():
+                setattr(todo, field, value)
             return todo
     raise HTTPException(status_code=404, detail="Todo not found")
 
