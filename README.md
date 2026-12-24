@@ -25,10 +25,11 @@ Clone the repository or copy the code files.
 Install dependencies:
 
 bash
-pip install fastapi uvicorn
+pip install -r requirements.txt
 Run the app:
 
 bash
+cd To_Do_List_App
 uvicorn main:api --reload
 Usage
 The API exposes the following endpoints:
@@ -117,3 +118,7 @@ json
   "priority": 3
 }
 This project is a great starting point for understanding FastAPI, Pydantic validation, and enum handling while building REST APIs
+
+Tests
+bash
+pytest
